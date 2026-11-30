@@ -6,6 +6,7 @@
 //
 // Options: --fps 30  --out path.mp4  --chrome "/path/to/chrome"  --from 0 --to 91
 //          --page path/to/demo.html   (default: demo.html next to this script)
+//          --query still-bg           (freeze the background contours, e.g. for a small GIF)
 //          --audio soundtrack.wav   (mux + loudness-normalize to -17 LUFS; make it with make_audio.py)
 import puppeteer from "puppeteer-core";
 import { spawn } from "node:child_process";
@@ -24,7 +25,7 @@ const browser = await puppeteer.launch({ executablePath: chrome, headless: "new"
 const page = await browser.newPage();
 await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1 });
 page.on("pageerror", (e) => console.error("page error:", e.message));
-await page.goto(pathToFileURL(args.page ? resolve(String(args.page)) : resolve(here, "demo.html")).href, { waitUntil: "networkidle0", timeout: 90000 });
+await page.goto(pathToFileURL(args.page ? resolve(String(args.page)) : resolve(here, "demo.html")).href + (args.query ? "?" + args.query : ""), { waitUntil: "networkidle0", timeout: 90000 });
 await page.evaluate(() => window.ready);
 const duration = await page.evaluate(() => window.DURATION);
 

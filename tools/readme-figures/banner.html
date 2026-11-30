@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MSOO README banner (source)</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: transparent; }
+  #banner {
+    width: 1600px; height: 520px; box-sizing: border-box; position: relative; overflow: hidden; border-radius: 30px;
+    font-family: "Instrument Sans", sans-serif; color: #fff; -webkit-font-smoothing: antialiased;
+    background: radial-gradient(800px 480px at 88% 0%, rgba(79,70,229,.5), transparent 62%), radial-gradient(640px 420px at 0% 100%, rgba(245,158,11,.16), transparent 60%), linear-gradient(180deg,#13112b,#1d1a45);
+    display: grid; grid-template-columns: 760px 1fr; align-items: center; padding: 0 64px; gap: 44px;
+  }
+  #topo { position: absolute; inset: 0; }
+  .l, .card { position: relative; }
+  .pill { display: inline-block; font-size: 18px; font-weight: 700; letter-spacing: .08em; color: #fbbf24; border: 1.5px solid rgba(251,191,36,.5); background: rgba(251,191,36,.08); padding: 7px 18px; border-radius: 999px; }
+  .wm { font-family: "Bricolage Grotesque"; font-weight: 800; font-size: 160px; line-height: .9; letter-spacing: -.05em; margin: 18px 0 6px;
+        background: linear-gradient(100deg,#c7d2fe 0%,#a5b4fc 30%,#fbbf24 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { font-size: 17px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #a9a6cc; }
+  .sub b { color: #fbbf24; }
+  .title { font-family: "Bricolage Grotesque"; font-weight: 600; font-size: 34px; line-height: 1.15; letter-spacing: -.015em; margin-top: 18px; max-width: 700px; }
+  .card { background: #fff; color: #16142f; border-radius: 22px; padding: 22px 24px 18px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.7); overflow: hidden; }
+  .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: linear-gradient(90deg,#2563eb,#10b981,#db2777,#f59e0b); }
+  .lbl { font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6f6c8a; margin-bottom: 12px; }
+  .grp { margin-bottom: 14px; }
+  .gh { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .gh b { font-family: "Bricolage Grotesque"; font-size: 26px; letter-spacing: -.02em; }
+  .row { display: grid; grid-template-columns: 56px 1fr; gap: 8px; align-items: center; margin: 4px 0; font-size: 13.5px; font-weight: 700; }
+  .tr { height: 16px; background: #efeef8; border-radius: 5px; display: flex; overflow: hidden; }
+  .tr b { display: block; height: 100%; }
+  .tr b.sh { background: repeating-linear-gradient(135deg,#f59e0b 0 6px,#d97706 6px 10px); box-shadow: inset 2px 0 0 #fff; }
+  .foot { font-size: 13px; color: #6f6c8a; }
+</style>
+</head>
+<body>
+<div id="banner">
+  <canvas id="topo" width="1600" height="520"></canvas>
+  <div class="l">
+    <span class="pill">FINDINGS OF EMNLP 2025</span>
+    <div class="wm">MSOO</div>
+    <div class="sub"><b>M</b>ulti-<b>S</b>urrogate-<b>O</b>bjective <b>O</b>ptimization</div>
+    <div class="title">Multi-Surrogate-Objective Optimization for Neural Topic Models</div>
+  </div>
+  <div class="card">
+    <div class="lbl">ECRTM's losses · AGNews · paper Fig. 1</div>
+    <div class="grp" id="raw"></div>
+    <div class="grp" id="msoo"></div>
+    <div class="foot">surrogate = own loss + λ·L<sub>total</sub> (hatched), λ = 0.5</div>
+  </div>
+</div>
+<script>
+  const L = [135.2, 7.4, 1.7], N = ["Recon", "KL", "ECR"], C = ["#2563eb", "#10b981", "#db2777"], lam = 0.5;
+  const T = L.reduce((a, b) => a + b, 0), sc = (1 + lam) * T;
+  const block = (id, title, ratio, color, ms) => {
+    document.getElementById(id).innerHTML = `<div class="gh"><span>${title}</span><span style="font-size:13px;color:#6f6c8a;font-weight:700;letter-spacing:.05em">LARGEST ÷ SMALLEST <b style="color:${color}">${ratio}</b></span></div>` +
+      N.map((n, i) => `<div class="row"><span>${n}</span><div class="tr"><b style="width:${L[i] / sc * 100}%;background:${C[i]}"></b>${ms ? `<b class="sh" style="width:${lam * T / sc * 100}%"></b>` : ""}</div></div>`).join("");
+  };
+  const vals = L.map((l) => l + lam * T);
+  block("raw", "Raw losses", Math.round(Math.max(...L) / Math.min(...L)) + "×", "#db2777", false);
+  block("msoo", "MSOO surrogates", (Math.max(...vals) / Math.min(...vals)).toFixed(1) + "×", "#b45309", true);
+  // topographic contour lines (same landscape as the project page)
+  const cv = document.getElementById("topo"), ctx = cv.getContext("2d"), W = 1600, H = 520, cell = 16, tt = 70;
+  const B = [[0.031,0.023,0,1.3,-1,0.22],[0.019,0.029,2.1,0.4,-0.8,0.18],[0.027,0.017,4.2,2.6,0.9,0.2],[0.015,0.033,1.1,5,-0.7,0.26],[0.035,0.021,3.3,3.9,0.6,0.16]];
+  const Cs = B.map(([ax, ay, px, py, a, s]) => [W * (0.5 + 0.42 * Math.sin(ax * tt + px)), H * (0.5 + 0.42 * Math.cos(ay * tt + py)), a, (s * W * 0.6) ** 2 * 2]);
+  const F = (x, y) => { let v = 0.18 * Math.sin(x * 0.0042) * Math.cos(y * 0.0051); for (const [cx, cy, a, s2] of Cs) { const dx = x - cx, dy = y - cy; v += a * Math.exp(-(dx * dx + dy * dy) / s2); } return v; };
+  const nx = W / cell + 1, ny = H / cell + 1, g = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) g[j * nx + i] = F(i * cell, j * cell);
+  for (let k = 1; k < 14; k++) {
+    const Lv = -1.05 + (k / 14) * 2, major = k % 4 === 0; ctx.beginPath();
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = g[j*nx+i], b = g[j*nx+i+1], c = g[(j+1)*nx+i+1], d = g[(j+1)*nx+i];
+      const idx = (a > Lv ? 8 : 0) | (b > Lv ? 4 : 0) | (c > Lv ? 2 : 0) | (d > Lv ? 1 : 0); if (idx === 0 || idx === 15) continue;
+      const x = i * cell, y = j * cell, top = [x + cell * (Lv - a) / (b - a), y], right = [x + cell, y + cell * (Lv - b) / (c - b)], bot = [x + cell * (Lv - d) / (c - d), y + cell], left = [x, y + cell * (Lv - a) / (d - a)];
+      const s = (p, q) => { ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); };
+      switch (idx) { case 1: case 14: s(left, bot); break; case 2: case 13: s(bot, right); break; case 3: case 12: s(left, right); break; case 4: case 11: s(top, right); break; case 6: case 9: s(top, bot); break; case 7: case 8: s(left, top); break; case 5: s(left, top); s(bot, right); break; case 10: s(top, right); s(left, bot); break; }
+    }
+    ctx.strokeStyle = major ? "rgba(199,210,254,0.26)" : "rgba(165,180,252,0.12)"; ctx.lineWidth = major ? 1.4 : 1; ctx.stroke();
+  }
+</script>
+</body>
+</html>

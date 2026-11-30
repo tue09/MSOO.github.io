@@ -412,8 +412,9 @@ function drawPath(g, f) {
   p.setAttribute("marker-end", f > 0.95 ? g.dataset.mk : "none");
   g.style.opacity = f > 0 ? 1 : 0;
 }
+const STILL_BG = new URLSearchParams(location.search).has("still-bg");   // frozen contours (used for the README GIF)
 function render(t) {
-  drawBg(t);
+  drawBg(STILL_BG ? 40 : t);
   const inMain = t > 6.0 && t < 85.2;
   kf($("#chapters"), t, [[5.6, { o: 0, y: -10 }], [6.2, { o: 1, y: 0 }], [84.8, { o: 1 }], [85.3, { o: 0 }]]);
   kf($("#logo"), t, [[5.6, { o: 0 }], [6.2, { o: 1 }], [84.8, { o: 1 }], [85.3, { o: 0 }]]);
