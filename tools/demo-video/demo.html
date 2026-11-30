@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MSOO demo video (source)</title>
+<!--
+  Deterministic 1920x1080 animation used to render static/videos/msoo_demo.mp4.
+  Open in a browser to preview (?t=42 jumps to second 42, ?play=1 plays in real time),
+  or run `node demo-video/render.mjs` from tools/ to capture it frame by frame.
+  Loss sizes are from paper Fig. 1, λ values from Table 3, results from Tables 1 & 8 and Fig. 3.
+  The 2-D gradient arrows in scene 3 are illustrative.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=block" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<style>
+  :root {
+    --night:#13112b; --night2:#1d1a45; --ink:#16142f; --ink2:#44415f; --ink3:#6f6c8a; --line:#e5e3f0; --paper2:#efeef8;
+    --indigo:#4f46e5; --isoft:#a5b4fc; --saffron:#f59e0b; --saffron2:#fbbf24; --sdeep:#b45309;
+    --recon:#2563eb; --kl:#10b981; --ecr:#db2777; --share:#d97706;
+    --hatch:repeating-linear-gradient(135deg,#f59e0b 0 9px,#d97706 9px 16px);
+  }
+  html, body { margin:0; width:1920px; height:1080px; overflow:hidden; background:var(--night); }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; color:#fff; font-family:"Instrument Sans", system-ui, sans-serif; -webkit-font-smoothing:antialiased;
+    background: radial-gradient(1200px 700px at 88% 0%, rgba(79,70,229,.42), transparent 62%), radial-gradient(900px 600px at 0% 100%, rgba(245,158,11,.13), transparent 60%), linear-gradient(180deg,var(--night),var(--night2)); }
+  #bgc { position:absolute; inset:0; }
+  .abs { position:absolute; }
+  .scene { position:absolute; inset:0; }
+  .disp { font-family:"Bricolage Grotesque", sans-serif; }
+  .mono { font-family:"JetBrains Mono", monospace; }
+  .wm-grad { background:linear-gradient(100deg,#c7d2fe 0%,#a5b4fc 30%,#fbbf24 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+  #logo { left:72px; top:42px; font-family:"Bricolage Grotesque"; font-weight:800; font-size:46px; letter-spacing:-.03em; }
+  #venue { left:228px; top:60px; font-size:19px; font-weight:700; letter-spacing:.08em; color:var(--saffron2); }
+  #chapters { right:72px; top:50px; display:flex; gap:10px; }
+  #chapters span { font-size:19px; font-weight:600; color:#b9b6dc; padding:9px 18px; border-radius:999px; background:rgba(255,255,255,.06); border:1.5px solid rgba(255,255,255,.12); }
+  #chapters span.on { color:var(--night); background:var(--saffron); border-color:transparent; }
+  .cap { left:50%; bottom:54px; width:1560px; margin-left:-780px; text-align:center; font-size:36px; line-height:1.34; font-weight:500; color:var(--ink);
+    background:rgba(255,255,255,.96); border-radius:22px; padding:22px 38px; box-sizing:border-box; box-shadow:0 24px 50px -26px rgba(0,0,0,.6); text-wrap:balance; }
+  .cap b { font-weight:700; }
+  .cap .r { color:var(--recon); font-weight:700; } .cap .k { color:#059669; font-weight:700; } .cap .e { color:var(--ecr); font-weight:700; } .cap .s { color:var(--sdeep); font-weight:700; }
+  #illus { left:72px; top:120px; font-size:17px; color:#b9b6dc; border:1.5px solid rgba(255,255,255,.18); padding:6px 14px; border-radius:999px; }
+
+  .card { background:#fff; color:var(--ink); border-radius:24px; box-shadow:0 30px 60px -30px rgba(0,0,0,.7); }
+  .ctitle { font-size:22px; font-weight:700; color:var(--ink3); letter-spacing:.06em; text-transform:uppercase; }
+  .ctitle b { color:var(--ink); }
+
+  /* bars */
+  .brow { position:absolute; left:40px; right:40px; height:64px; display:flex; align-items:center; gap:22px; }
+  .bname { width:120px; font-size:30px; font-weight:700; display:flex; align-items:center; gap:12px; }
+  .bname i { width:18px; height:18px; border-radius:5px; display:inline-block; }
+  .btrack { flex:1; height:52px; background:var(--paper2); border-radius:12px; display:flex; overflow:hidden; }
+  .btrack b { display:block; height:100%; }
+  .btrack b.sh { background:var(--hatch); box-shadow:inset 3px 0 0 #fff; }
+  .bval { width:230px; text-align:right; font-family:"JetBrains Mono"; font-size:32px; font-weight:600; line-height:1.1; }
+  .bval small { display:block; font-size:19px; font-weight:400; color:var(--ink3); }
+  .badge { font-family:"Bricolage Grotesque"; font-weight:800; font-size:64px; letter-spacing:-.03em; }
+
+  /* s0 */
+  #s0 .pill { left:50%; top:110px; transform:translateX(-50%); }
+  .venue-pill { font-size:22px; font-weight:700; letter-spacing:.08em; color:var(--saffron2); border:1.5px solid rgba(251,191,36,.5); background:rgba(251,191,36,.08); padding:9px 22px; border-radius:999px; white-space:nowrap; }
+  #s0 .wm { left:0; width:1920px; top:170px; text-align:center; font-family:"Bricolage Grotesque"; font-weight:800; font-size:250px; line-height:1; letter-spacing:-.05em; }
+  #s0 .sub { left:0; width:1920px; top:438px; text-align:center; font-size:25px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:#b9b6dc; }
+  #s0 .sub b { color:var(--saffron2); }
+  #s0 .title { left:260px; width:1400px; top:486px; text-align:center; font-family:"Bricolage Grotesque"; font-weight:600; font-size:54px; line-height:1.15; letter-spacing:-.015em; }
+  #s0 .auth { left:0; width:1920px; top:648px; text-align:center; font-size:27px; color:#e9e7ff; }
+  #s0 .aff { left:0; width:1920px; top:692px; text-align:center; font-size:22px; color:#a9a6cc; }
+  #s0mini { left:560px; width:800px; top:756px; padding:22px 30px; }
+
+  /* s1 */
+  .pipe { display:flex; align-items:center; gap:18px; }
+  .pbox { padding:14px 22px; border-radius:16px; font-size:26px; font-weight:700; background:#fff; color:var(--ink); white-space:nowrap; }
+  .parrow { width:54px; height:4px; background:rgba(255,255,255,.55); position:relative; border-radius:2px; }
+  .parrow::after { content:""; position:absolute; right:-4px; top:-8px; border:10px solid transparent; border-left:14px solid rgba(255,255,255,.55); border-right:0; }
+  .lchip { padding:12px 22px; border-radius:14px; font-size:26px; font-weight:700; color:#fff; }
+
+  /* s2 */
+  .dlabel { font-size:24px; font-weight:700; fill:var(--ink); font-family:"Instrument Sans"; }
+  .dsmall { font-size:19px; fill:var(--ink3); font-family:"Instrument Sans"; }
+  .chip-bad { padding:18px 30px; border-radius:18px; font-size:30px; font-weight:600; background:#fff; color:var(--ink); display:flex; align-items:center; gap:22px; white-space:nowrap; }
+
+  /* tables */
+  table.t3 { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:25px; }
+  table.t3 th { font-size:17px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); padding:6px 10px; text-align:center; border-bottom:2px solid var(--line); }
+  table.t3 td { padding:6px 10px; text-align:center; font-family:"JetBrains Mono"; font-size:24px; }
+  table.t3 tr td:first-child, table.t3 tr th:first-child { text-align:left; padding-left:18px; }
+  .stat { padding:22px 32px; box-sizing:border-box; }
+  .stat .n { font-family:"Bricolage Grotesque"; font-weight:800; font-size:76px; line-height:1; letter-spacing:-.03em; }
+  .stat .w { font-size:27px; font-weight:700; margin-top:8px; }
+  .stat .x { font-size:20px; color:var(--ink3); margin-top:4px; }
+  .katex { font-size:1.08em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bgc" width="1920" height="1080"></canvas>
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <marker id="m-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker>
+      <marker id="m-k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#10b981"/></marker>
+      <marker id="m-e" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#db2777"/></marker>
+      <marker id="m-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d97706"/></marker>
+      <marker id="m-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#13112b"/></marker>
+      <marker id="m-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a87a8"/></marker>
+    </defs>
+  </svg>
+
+  <div id="logo" class="abs wm-grad">MSOO</div>
+  <div id="venue" class="abs">FINDINGS OF EMNLP 2025</div>
+  <div id="chapters" class="abs"><span>Many losses</span><span>Plain MOO</span><span>Surrogates</span><span>Choosing λ</span><span>Results</span></div>
+  <div id="illus" class="abs">illustrative 2-D gradients</div>
+
+  <!-- ===== scene 0: title ===== -->
+  <div id="s0" class="scene">
+    <div class="abs pill"><span class="venue-pill">FINDINGS OF EMNLP 2025</span></div>
+    <div class="abs wm wm-grad">MSOO</div>
+    <div class="abs sub"><b>M</b>ulti-<b>S</b>urrogate-<b>O</b>bjective <b>O</b>ptimization</div>
+    <div class="abs title">Multi-Surrogate-Objective Optimization for Neural Topic Models</div>
+    <div class="abs auth">Tue Le · Hoang Tran Vuong · Tung Nguyen · Linh Ngo Van · Sang Dinh · Trung Le · Thien Huu Nguyen</div>
+    <div class="abs aff">Hanoi University of Science and Technology · Monash University · University of Oregon</div>
+    <div class="abs card" id="s0mini"></div>
+  </div>
+
+  <!-- ===== scene 1: many losses ===== -->
+  <div id="s1" class="scene">
+    <div class="abs pipe" id="s1pipe" style="left:250px; top:170px">
+      <div class="pbox">Documents (bag-of-words)</div><div class="parrow"></div>
+      <div class="pbox">Neural topic model</div><div class="parrow"></div>
+      <div class="lchip" style="background:var(--recon)">Recon</div>
+      <div class="lchip" style="background:var(--kl)">KL</div>
+      <div class="lchip" style="background:var(--ecr)">ECR</div>
+    </div>
+    <div class="abs card" id="s1bars" style="left:250px; top:300px; width:1420px; height:390px"></div>
+    <div class="abs" id="s1other" style="left:250px; top:712px; font-size:28px; color:#d8d6f4"></div>
+  </div>
+
+  <!-- ===== scene 2: plain MOO ===== -->
+  <div id="s2" class="scene">
+    <div class="abs card" id="s2a" style="left:170px; top:160px; width:760px; height:520px">
+      <div class="abs ctitle" style="left:36px; top:28px">What MOO methods expect</div>
+      <svg class="abs" style="left:0; top:0" width="760" height="520" id="s2asvg"></svg>
+    </div>
+    <div class="abs card" id="s2b" style="left:990px; top:160px; width:760px; height:520px">
+      <div class="abs ctitle" style="left:36px; top:28px">A neural topic model</div>
+      <svg class="abs" style="left:0; top:0" width="760" height="520" id="s2bsvg"></svg>
+    </div>
+    <div class="abs chip-bad" id="s2chip" data-base="translateX(-50%)" style="left:50%; top:712px"></div>
+  </div>
+
+  <!-- ===== scene 3: surrogates ===== -->
+  <div id="s3" class="scene">
+    <div id="s3a" class="abs" style="inset:0">
+      <div class="abs card" id="s3eq" style="left:460px; top:150px; width:1000px; height:150px; display:flex; align-items:center; justify-content:center; font-size:46px"></div>
+      <div class="abs card" id="s3bars" style="left:250px; top:330px; width:1420px; height:390px"></div>
+    </div>
+    <div id="s3b" class="abs" style="inset:0">
+      <div class="abs card" style="left:170px; top:160px; width:1000px; height:560px" id="s3gcard">
+        <svg class="abs" style="left:0; top:0" width="1000" height="560" id="s3svg"></svg>
+      </div>
+      <div class="abs card" style="left:1210px; top:160px; width:540px; height:560px; padding:34px 34px; box-sizing:border-box" id="s3side"></div>
+    </div>
+  </div>
+
+  <!-- ===== scene 4: choosing λ ===== -->
+  <div id="s4" class="scene">
+    <div class="abs card" id="s4a" style="left:170px; top:150px; width:820px; height:580px; padding:28px 30px; box-sizing:border-box"></div>
+    <div class="abs card" id="s4b" style="left:1030px; top:150px; width:720px; height:580px; padding:28px 34px; box-sizing:border-box"></div>
+  </div>
+
+  <!-- ===== scene 5: results ===== -->
+  <div id="s5" class="scene">
+    <div id="s5stats"></div>
+    <div class="abs card" id="s5fig" style="left:1000px; top:150px; width:760px; height:580px; padding:26px 30px; box-sizing:border-box"></div>
+  </div>
+
+  <!-- ===== scene 6: end card ===== -->
+  <div id="s6" class="scene">
+    <div class="abs disp wm-grad" style="left:0; width:1920px; top:200px; text-align:center; font-weight:800; font-size:200px; line-height:1; letter-spacing:-.05em">MSOO</div>
+    <div class="abs disp" style="left:260px; width:1400px; top:430px; text-align:center; font-weight:600; font-size:46px; line-height:1.2">Multi-Surrogate-Objective Optimization for Neural Topic Models</div>
+    <div class="abs" id="s6links" style="left:0; width:1920px; top:560px; display:flex; flex-direction:column; align-items:center; gap:18px"></div>
+  </div>
+
+  <div id="caps"></div>
+</div>
+
+<script>
+/* ================================================================ timing */
+const DURATION = 91;
+const SC = { s0:[0,6.2], s1:[6.0,20.2], s2:[20.0,34.2], s3:[34.0,58.2], s4:[58.0,70.2], s5:[70.0,85.2], s6:[85.0,91] };
+const CHAPTER = [[6.0,20.2],[20.0,34.2],[34.0,58.2],[58.0,70.2],[70.0,85.2]];
+const CAPS = [
+  [6.3, 13.0, 'A neural topic model trains on several losses at once: <span class="r">reconstruction</span>, <span class="k">KL divergence</span> and <span class="e">ECR</span>.'],
+  [13.0, 20.0, 'Their sizes are wildly different. On AGNews, reconstruction is <b>about 80×</b> the ECR loss, so one loss dominates.'],
+  [20.3, 27.0, 'Multi-objective optimizers such as MGDA and FairGrad balance gradients, but they are built for <b>a shared trunk with task-specific heads</b>.'],
+  [27.0, 34.0, 'In a topic model, every loss touches every parameter. Applied directly, MOO often fails to help, and can even hurt.'],
+  [34.3, 40.5, 'MSOO gives each loss <span class="s">a share of the total</span>: each surrogate is its own loss plus λ times the sum of all losses.'],
+  [40.5, 46.5, 'Every surrogate now lies between λ·L<sub>total</sub> and (1+λ)·L<sub>total</sub>. At λ = 0.5 they are <b>at most 3× apart</b>, instead of 80×.'],
+  [46.5, 52.4, 'In gradient terms, each surrogate gradient is its own gradient plus a <span class="s">shared λ·∇L<sub>total</sub></span>.'],
+  [52.4, 58.0, 'The MOO solver (FairGrad or MGDA) combines them into <b>one update d</b> that does not worsen any surrogate.'],
+  [58.3, 64.0, 'λ matters: too small keeps the imbalance, too large drowns each loss in the total. <b>0.4–0.8</b> works best.'],
+  [64.0, 70.0, 'MSOO-Adaptive skips the tuning: each λ<sub>i</sub> follows how fast its own loss is falling, step by step.'],
+  [70.3, 77.6, 'Across ECRTM and NeuroMax on three datasets, MSOO beats plain MOO and the original models.'],
+  [77.6, 85.0, 'On a two-objective toy problem, MGDA alone stops on the Pareto front. With MSOO it reaches <b>the global optimum</b>.'],
+];
+
+/* ================================================================ helpers */
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const P = (t, a, b) => ease(clamp((t - a) / (b - a)));
+function kf(el, t, frames) {
+  const st = []; let cur = { o: 1, x: 0, y: 0, s: 1 };
+  for (const [tt, p] of frames) { cur = { ...cur, ...p }; st.push([tt, cur]); }
+  let v;
+  if (t <= st[0][0]) v = st[0][1];
+  else if (t >= st[st.length - 1][0]) v = st[st.length - 1][1];
+  else { let i = 0; while (t >= st[i + 1][0]) i++; const [t0, a] = st[i], [t1, b] = st[i + 1]; const f = ease((t - t0) / (t1 - t0)); v = {}; for (const k in b) v[k] = a[k] + (b[k] - a[k]) * f; }
+  const base = el.dataset.base || "";
+  el.style.opacity = v.o.toFixed(3);
+  el.style.transform = `${base} translate(${v.x.toFixed(2)}px,${v.y.toFixed(2)}px) scale(${v.s.toFixed(4)})`;
+  el.style.visibility = v.o <= 0.002 ? "hidden" : "visible";
+}
+const show = (el, t, a, b, { dy = 18, f = 0.45 } = {}) =>
+  kf(el, t, [[a, { o: 0, y: dy }], [a + f, { o: 1, y: 0 }], [b - f, { o: 1, y: 0 }], [b, { o: 0, y: 0 }]]);
+const make = (tag, cls, html, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
+const kx = (src, display = false) => katex.renderToString(src, { throwOnError: false, displayMode: display });
+const fmtV = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1));
+const fmtX = (r) => (r >= 9.95 ? Math.round(r) : r.toFixed(1)) + "×";
+
+/* ================================================================ data */
+const AG = [135.2, 7.4, 1.7], TOT = AG.reduce((s, v) => s + v, 0), LAM = 0.5;   // paper Fig. 1, AGNews
+const NAMES = ["Recon", "KL", "ECR"], COL = ["#2563eb", "#10b981", "#db2777"];
+const T3 = [["0.001", .463, .021, .269, .382], ["0.01", .525, .020, .264, .340], ["0.05", .100, .381, .692, .482], ["0.1", .141, .399, .804, .473], ["0.2", .232, .370, .794, .546],
+  ["0.4", .980, .369, .844, .470], ["0.8", .956, .369, .843, .465], ["1.5", .887, .357, .826, .478], ["3.0", .829, .360, .829, .483], ["6.0", .833, .351, .815, .471]];
+// illustrative 2-D gradients (px): Recon large, KL / ECR small and pulling apart
+const G = [[300, -120], [-60, -110], [90, 110]];
+const GT = [G[0][0] + G[1][0] + G[2][0], G[0][1] + G[1][1] + G[2][1]];
+const GS = G.map(([x, y]) => [x + LAM * GT[0], y + LAM * GT[1]]);
+// MGDA min-norm point of the surrogate gradients (computed once: edges of the triangle)
+function minNorm(V) {
+  let best = null;
+  const tryPt = (p, w) => { const n = Math.hypot(p[0], p[1]); if (!best || n < best.n) best = { p, n, w }; };
+  V.forEach((v, i) => { const w = [0, 0, 0]; w[i] = 1; tryPt(v, w); });
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+    const a = V[i], b = V[j], dx = b[0] - a[0], dy = b[1] - a[1];
+    const s = clamp(-(a[0] * dx + a[1] * dy) / (dx * dx + dy * dy));
+    const w = [0, 0, 0]; w[i] = 1 - s; w[j] = s; tryPt([a[0] + s * dx, a[1] + s * dy], w);
+  }
+  return best;
+}
+const DMIN = minNorm(GS);
+
+/* ================================================================ build */
+const R = {};
+function barsCard(host, title, rowsTop) {
+  make("div", "abs ctitle", title, host).style.cssText = "left:40px; top:30px";
+  const rows = NAMES.map((n, i) => {
+    const r = make("div", "brow", `<span class="bname"><i style="background:${COL[i]}"></i>${n}</span><div class="btrack"><b style="background:${COL[i]}"></b><b class="sh"></b></div><span class="bval"></span>`, host);
+    r.style.top = rowsTop + i * 92 + "px";
+    return { own: r.querySelector("b"), sh: r.querySelector("b.sh"), val: r.querySelector(".bval") };
+  });
+  return rows;
+}
+function setBars(rows, gOwn, gShare, scale) {
+  rows.forEach((r, i) => {
+    r.own.style.width = (AG[i] * gOwn / scale) * 100 + "%";
+    r.sh.style.width = (LAM * TOT * gShare / scale) * 100 + "%";
+    const v = AG[i] * gOwn + LAM * TOT * gShare;
+    r.val.innerHTML = gShare > 0.02 ? `${fmtV(v)}<small>${fmtV(AG[i])} + ${fmtV(LAM * TOT * gShare)}</small>` : fmtV(AG[i] * gOwn);
+  });
+}
+function build() {
+  R.caps = CAPS.map(([a, b, html]) => make("div", "abs cap", html, $("#caps")));
+  R.chapters = Array.from(document.querySelectorAll("#chapters span"));
+
+  // s0 mini balancer
+  const m = $("#s0mini");
+  R.s0rows = NAMES.map((n, i) => {
+    const r = make("div", "", `<span style="width:80px;font-weight:700;font-size:22px;display:inline-flex;align-items:center;gap:8px"><i style="width:13px;height:13px;border-radius:4px;background:${COL[i]};display:inline-block"></i>${n}</span><div style="flex:1;height:26px;background:var(--paper2);border-radius:8px;display:flex;overflow:hidden"><b style="display:block;height:100%;background:${COL[i]}"></b><b style="display:block;height:100%;background:var(--hatch);box-shadow:inset 2px 0 0 #fff"></b></div>`, m);
+    r.style.cssText = "display:flex;align-items:center;gap:16px;margin:8px 0";
+    const bs = r.querySelectorAll("b"); return { own: bs[0], sh: bs[1] };
+  });
+
+  // s1 bars + ratio badge
+  R.s1rows = barsCard($("#s1bars"), "ECRTM's losses after training · <b>AGNews</b> · paper Fig. 1", 96);
+  R.s1badge = make("div", "abs badge", '<span style="font-size:26px;font-weight:700;letter-spacing:.06em;color:var(--ink3);margin-right:16px;font-family:Instrument Sans">LARGEST ÷ SMALLEST</span><span style="color:var(--ecr)">≈80×</span>', $("#s1bars"));
+  R.s1badge.style.cssText = "right:40px; top:12px";
+  $("#s1other").innerHTML = 'Same story on the other datasets: &nbsp;<b style="color:#fff">YahooAnswers ≈59×</b> &nbsp;·&nbsp; <b style="color:#fff">20NG ≈44×</b>';
+  R.s1pipe = Array.from($("#s1pipe").children);
+
+  // s2 diagrams
+  const lossBox = (x, y, i) => `<rect x="${x}" y="${y}" width="130" height="54" rx="12" fill="${COL[i]}"/><text x="${x + 65}" y="${y + 36}" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" font-family="Instrument Sans">${NAMES[i]}</text>`;
+  $("#s2asvg").innerHTML =
+    `<g id="s2a-heads">${[0, 1, 2].map((i) => `<rect x="${110 + i * 200}" y="230" width="150" height="66" rx="14" fill="#efeef8" stroke="#d6d3e6" stroke-width="2"/><text x="${185 + i * 200}" y="262" text-anchor="middle" class="dlabel">head ${i + 1}</text><text x="${185 + i * 200}" y="285" text-anchor="middle" class="dsmall">task-specific</text>`).join("")}</g>` +
+    `<g id="s2a-loss">${[0, 1, 2].map((i) => lossBox(120 + i * 200, 110, i) + `<path d="M${185 + i * 200} 228 L${185 + i * 200} 170" stroke="${COL[i]}" stroke-width="4"/>`).join("")}</g>` +
+    `<g id="s2a-trunk"><rect x="110" y="380" width="550" height="80" rx="16" fill="#13112b"/><text x="385" y="428" text-anchor="middle" font-size="26" font-weight="700" fill="#fbbf24" font-family="Instrument Sans">shared trunk  δ_share</text>${[0, 1, 2].map((i) => `<path d="M${185 + i * 200} 378 L${185 + i * 200} 298" stroke="#8a87a8" stroke-width="4"/>`).join("")}</g>`;
+  $("#s2bsvg").innerHTML =
+    `<g id="s2b-loss">${[0, 1, 2].map((i) => lossBox(120 + i * 200, 110, i)).join("")}</g>` +
+    `<g id="s2b-lines">${[0, 1, 2].map((i) => [0, 1, 2, 3, 4].map((k) => `<path d="M${185 + i * 200} 166 L${150 + k * 115} 378" stroke="${COL[i]}" stroke-width="3" stroke-opacity=".55"/>`).join("")).join("")}</g>` +
+    `<g id="s2b-trunk"><rect x="110" y="380" width="550" height="80" rx="16" fill="#13112b"/><text x="385" y="428" text-anchor="middle" font-size="26" font-weight="700" fill="#fbbf24" font-family="Instrument Sans">all parameters  δ</text></g>` +
+    `<text id="s2b-note" x="385" y="500" text-anchor="middle" class="dsmall">no task-specific heads</text>`;
+  R.s2lines = Array.from(document.querySelectorAll("#s2b-lines path")).map((p) => { const L = p.getTotalLength(); p.dataset.len = L; p.style.strokeDasharray = L; return p; });
+  $("#s2chip").innerHTML = '<span style="color:var(--ink3);font-size:24px;font-weight:700;letter-spacing:.05em">ECRTM · AGNews · TD15</span><span class="mono" style="font-size:32px">0.961</span><span style="font-size:28px;color:var(--ink3)">plain FairGrad →</span><span class="mono" style="font-size:36px;font-weight:700;color:#b91c1c">0.844 ▼</span><span style="font-size:20px;color:var(--ink3)">Table 1</span>';
+
+  // s3a
+  $("#s3eq").innerHTML = kx("\\mathcal{L}_i^{\\mathrm{MSOO}} \\;=\\; \\mathcal{L}_i \\;+\\; \\lambda \\sum_{j=1}^{n} \\mathcal{L}_j", false);
+  R.s3rows = barsCard($("#s3bars"), "What the optimizer sees · <b>AGNews</b> · λ = 0.5", 96);
+  R.s3ratio = make("div", "abs", "", $("#s3bars"));
+  R.s3ratio.style.cssText = "right:40px; top:14px; display:flex; align-items:baseline; gap:16px";
+  R.s3ratio.innerHTML = '<span style="font-size:24px;font-weight:700;letter-spacing:.06em;color:var(--ink3)">LARGEST ÷ SMALLEST</span><span class="badge" id="s3r" style="color:var(--sdeep)">80×</span>';
+  R.s3bound = make("div", "abs", 'bound: &nbsp;(1+λ) / λ = <b style="color:var(--saffron2)">3×</b>', $("#s3a"));
+  R.s3bound.style.cssText = "left:250px; top:742px; font-size:30px; color:#d8d6f4";
+
+  // s3b gradient picture (illustrative 2-D vectors, scaled by SG)
+  const SG = 1.25, O = [320, 345];
+  const at = (v) => [O[0] + SG * v[0], O[1] + SG * v[1]];
+  const ln = (a, b, col, mk, w = 7, dash = "") => `<path d="M${a[0]} ${a[1]} L${b[0]} ${b[1]}" data-a="${a.join(",")}" data-b="${b.join(",")}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ""} marker-end="url(#${mk})" fill="none"/>`;
+  const mks = ["m-r", "m-k", "m-e"];
+  const lamT = [LAM * GT[0], LAM * GT[1]];
+  const d = DMIN.p;
+  const sub = (txt, s2, sup = "") => `${txt}<tspan font-size="17" dy="8">${s2}</tspan>${sup ? `<tspan font-size="15" dy="-22">${sup}</tspan>` : ""}`;
+  const rawLab = [[-8, 34, "start"], [-12, -2, "end"], [14, 30, "start"]];      // offsets at 55% of each raw arrow
+  const surLab = [[-24, -30, "end"], [-6, -18, "middle"], [16, 14, "start"]];   // offsets at each surrogate tip
+  $("#s3svg").innerHTML =
+    `<text x="36" y="52" font-size="22" font-weight="700" fill="#6f6c8a" letter-spacing="1.4" font-family="Instrument Sans">GRADIENTS</text>` +
+    G.map((g, i) => `<g class="graw">${ln(O, at(g), COL[i], mks[i])}</g>`).join("") +
+    G.map((g, i) => `<g class="gsh">${ln(at(g), at([g[0] + lamT[0], g[1] + lamT[1]]), "#d97706", "m-s", 6, "12 9")}</g>`).join("") +
+    GS.map((g, i) => `<g class="gsur">${ln(O, at(g), COL[i], mks[i], 9)}</g>`).join("") +
+    `<g class="gd">${ln(O, at(d), "#13112b", "m-d", 15)}</g>` +
+    `<circle cx="${O[0]}" cy="${O[1]}" r="9" fill="#13112b"/>` +
+    G.map((g, i) => { const m = at([g[0] * 0.55, g[1] * 0.55]); return `<text class="glab" x="${m[0] + rawLab[i][0]}" y="${m[1] + rawLab[i][1]}" text-anchor="${rawLab[i][2]}" font-size="28" font-weight="700" fill="${COL[i]}" font-family="Instrument Sans">${sub("g", NAMES[i])}</text>`; }).join("") +
+    GS.map((g, i) => { const m = at(g); return `<text class="slab" x="${m[0] + surLab[i][0]}" y="${m[1] + surLab[i][1]}" text-anchor="${surLab[i][2]}" font-size="28" font-weight="700" fill="${COL[i]}" font-family="Instrument Sans">${sub("g", NAMES[i], "MSOO")}</text>`; }).join("") +
+    (() => { const a0 = at(G[1]), a1 = at([G[1][0] + lamT[0], G[1][1] + lamT[1]]); return `<text class="lamlab" x="${(a0[0] + a1[0]) / 2 - 30}" y="${(a0[1] + a1[1]) / 2 - 22}" text-anchor="middle" font-size="26" font-weight="700" fill="#b45309" font-family="Instrument Sans">+ λ ∇L<tspan font-size="17" dy="8">total</tspan></text>`; })() +
+    (() => { const m = at(d); return `<text class="dlab" x="${m[0] + 8}" y="${m[1] + 52}" font-size="44" font-weight="800" fill="#13112b" font-family="Bricolage Grotesque">d</text>`; })();
+  R.graw = Array.from(document.querySelectorAll("#s3svg .graw")); R.gsh = Array.from(document.querySelectorAll("#s3svg .gsh"));
+  R.gsur = Array.from(document.querySelectorAll("#s3svg .gsur")); R.gd = $("#s3svg .gd");
+  R.glab = Array.from(document.querySelectorAll("#s3svg .glab")); R.slab = Array.from(document.querySelectorAll("#s3svg .slab"));
+  R.lamlab = $("#s3svg .lamlab"); R.dlab = $("#s3svg .dlab");
+  [...R.graw, ...R.gsh, ...R.gsur, R.gd].forEach((g) => { g.dataset.mk = g.querySelector("path").getAttribute("marker-end"); });
+  $("#s3side").innerHTML =
+    `<div class="ctitle" style="margin-bottom:16px">Surrogate gradient</div><div id="s3e1" style="font-size:34px">${kx("g_i^{\\mathrm{MSOO}} = g_i + \\lambda\\,\\nabla\\mathcal{L}_{\\text{total}}")}</div>` +
+    `<div id="s3e2" style="margin-top:40px"><div class="ctitle" style="margin-bottom:16px">MOO solver · FairGrad / MGDA</div><div style="font-size:34px">${kx("d = \\sum_i \\alpha_i\\, g_i^{\\mathrm{MSOO}}")}</div>` +
+    `<div style="font-size:27px; margin-top:22px; color:var(--ink2)">${kx("(g_i^{\\mathrm{MSOO}})^{\\top} d \\;\\ge\\; 0")} &nbsp;for every <i>i</i></div></div>`;
+
+  // s4
+  $("#s4a").innerHTML = `<div class="ctitle" style="margin-bottom:14px"><b>MSOO-S</b> · one λ for all · Table 3</div>` +
+    `<table class="t3"><thead><tr><th>λ</th><th>TD15</th><th>NMI</th><th>Purity</th><th>Cv15</th></tr></thead><tbody>${T3.map((r) => `<tr><td>${r[0]}</td>${r.slice(1).map((v) => `<td>${v.toFixed(3)}</td>`).join("")}</tr>`).join("")}</tbody></table>` +
+    `<div style="font-size:19px;color:var(--ink3);margin-top:10px">ECRTM + FairGrad on AGNews</div>`;
+  R.t3rows = Array.from(document.querySelectorAll("#s4a tbody tr"));
+  $("#s4b").innerHTML = `<div class="ctitle" style="margin-bottom:22px"><b>MSOO-A</b> · λ follows the losses · Eq. 9</div>` +
+    `<div style="font-size:34px" id="s4e1">${kx("\\lambda_i(t)=\\frac{\\exp\\big(v_i(t-1)/T\\big)}{\\sum_{j}\\exp\\big(v_j(t-1)/T\\big)}", true)}</div>` +
+    `<div style="font-size:34px" id="s4e2">${kx("v_i(t-1)=\\frac{\\mathcal{L}_i(t-2)}{\\mathcal{L}_i(t-1)}", true)}</div>` +
+    `<div id="s4pts" style="display:grid; gap:14px; margin-top:12px; font-size:25px; color:var(--ink2)">` +
+    ["<b style='color:var(--ink)'>v<sub>i</sub> &gt; 1</b> when loss <i>i</i> just fell", "falling fast → larger λ<sub>i</sub> → leans more on L<sub>total</sub>", "recomputed every step · no λ to tune"].map((s) => `<div style="display:flex;gap:14px;align-items:center"><i style="width:14px;height:14px;border-radius:4px;background:var(--hatch);flex:0 0 auto"></i><span>${s}</span></div>`).join("") + `</div>`;
+  R.s4pts = Array.from(document.querySelectorAll("#s4pts > div"));
+
+  // s5
+  const stats = [
+    ["+0.140", "TD15 over plain MOO", "ECRTM + FairGrad, AGNews: 0.844 → 0.984 (MSOO-A) · Table 1", "#d97706"],
+    ["−67%", "ECR loss on YahooAnswers", "7.40 → 2.44 with MSOO-S, reconstruction ≈ same · Table 8", "#4f46e5"],
+    ["+0.033", "NMI on YahooAnswers", "ECRTM 0.295 → 0.328 with FairGrad (MSOO-A) · Table 1", "#4f46e5"],
+  ];
+  R.s5stats = stats.map(([n, w, x, c], i) => { const e = make("div", "abs card stat", `<div class="n" style="color:${c}">${n}</div><div class="w">${w}</div><div class="x">${x}</div>`, $("#s5stats")); e.style.cssText = `left:160px; top:${150 + i * 200}px; width:800px; height:180px`; return e; });
+  $("#s5fig").innerHTML = `<div class="ctitle" style="margin-bottom:16px">Toy example · paper Fig. 3</div>` +
+    `<div style="display:flex; gap:22px; align-items:flex-start">` +
+    `<div id="s5f1" style="flex:1"><div style="font-size:24px;font-weight:700;color:#b91c1c;margin-bottom:8px">Plain MOO</div><img src="../../static/images/paper_fig3d_mgda_moo.png" style="width:100%"></div>` +
+    `<div id="s5f2" style="flex:1"><div style="font-size:24px;font-weight:700;color:var(--sdeep);margin-bottom:8px">With MSOO</div><img src="../../static/images/paper_fig3g_mgda_msoo.png" style="width:100%"></div></div>` +
+    `<div style="font-size:20px;color:var(--ink3);margin-top:14px">★ global optimum · gray line = Pareto front · trajectories red → yellow</div>`;
+
+  // s6
+  R.s6links = [["Project page", "tue09.github.io/MSOO.github.io"], ["Paper", "aclanthology.org/2025.findings-emnlp.9"], ["Code", "github.com/tue09/MSOO"]].map(([k, v]) =>
+    make("div", "", `<span style="font-size:22px;font-weight:700;letter-spacing:.08em;color:var(--saffron2);text-transform:uppercase;display:inline-block;width:200px;text-align:right;margin-right:22px">${k}</span><span class="mono" style="font-size:32px">${v}</span>`, $("#s6links")));
+  R.s6venue = make("div", "abs", '<span class="venue-pill">FINDINGS OF EMNLP 2025</span>', $("#s6"));
+  R.s6venue.style.cssText = "left:50%; top:110px"; R.s6venue.dataset.base = "translateX(-50%)";
+}
+
+/* ================================================================ background contours (deterministic in t) */
+const bg = document.getElementById("bgc").getContext("2d");
+const BUMPS = [[0.031, 0.023, 0.0, 1.3, -1.0, 0.22], [0.019, 0.029, 2.1, 0.4, -0.8, 0.18], [0.027, 0.017, 4.2, 2.6, 0.9, 0.2], [0.015, 0.033, 1.1, 5.0, -0.7, 0.26], [0.035, 0.021, 3.3, 3.9, 0.6, 0.16]];
+function drawBg(t) {
+  const W = 1920, H = 1080, cell = 20, tt = t * 2.2 + 40;
+  const C = BUMPS.map(([ax, ay, px, py, a, s]) => [W * (0.5 + 0.42 * Math.sin(ax * tt + px)), H * (0.5 + 0.42 * Math.cos(ay * tt + py)), a, (s * H) ** 2 * 2]);
+  const F = (x, y) => { let v = 0.18 * Math.sin(x * 0.0042 + tt * 0.05) * Math.cos(y * 0.0051 - tt * 0.04); for (const [cx, cy, a, s2] of C) { const dx = x - cx, dy = y - cy; v += a * Math.exp(-(dx * dx + dy * dy) / s2); } return v; };
+  const nx = W / cell + 1, ny = H / cell + 1, g = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) g[j * nx + i] = F(i * cell, j * cell);
+  bg.clearRect(0, 0, W, H);
+  for (let k = 1; k < 14; k++) {
+    const L = -1.05 + (k / 14) * 2.0, major = k % 4 === 0;
+    bg.beginPath();
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = g[j * nx + i], b = g[j * nx + i + 1], c = g[(j + 1) * nx + i + 1], d = g[(j + 1) * nx + i];
+      const idx = (a > L ? 8 : 0) | (b > L ? 4 : 0) | (c > L ? 2 : 0) | (d > L ? 1 : 0);
+      if (idx === 0 || idx === 15) continue;
+      const x = i * cell, y = j * cell;
+      const top = [x + cell * (L - a) / (b - a), y], right = [x + cell, y + cell * (L - b) / (c - b)], bot = [x + cell * (L - d) / (c - d), y + cell], left = [x, y + cell * (L - a) / (d - a)];
+      const seg = (p, q) => { bg.moveTo(p[0], p[1]); bg.lineTo(q[0], q[1]); };
+      switch (idx) { case 1: case 14: seg(left, bot); break; case 2: case 13: seg(bot, right); break; case 3: case 12: seg(left, right); break; case 4: case 11: seg(top, right); break;
+        case 6: case 9: seg(top, bot); break; case 7: case 8: seg(left, top); break; case 5: seg(left, top); seg(bot, right); break; case 10: seg(top, right); seg(left, bot); break; }
+    }
+    bg.strokeStyle = major ? "rgba(199,210,254,0.22)" : "rgba(165,180,252,0.10)"; bg.lineWidth = major ? 1.6 : 1.2; bg.stroke();
+  }
+}
+
+/* ================================================================ render */
+function drawPath(g, f) {
+  // grow a straight arrow from its start point: interpolate the end point (works for dashed strokes too)
+  const p = g.querySelector("path"), a = p.dataset.a.split(",").map(Number), b = p.dataset.b.split(",").map(Number);
+  const e = [a[0] + (b[0] - a[0]) * Math.max(f, 0.001), a[1] + (b[1] - a[1]) * Math.max(f, 0.001)];
+  p.setAttribute("d", `M${a[0]} ${a[1]} L${e[0].toFixed(2)} ${e[1].toFixed(2)}`);
+  p.setAttribute("marker-end", f > 0.95 ? g.dataset.mk : "none");
+  g.style.opacity = f > 0 ? 1 : 0;
+}
+function render(t) {
+  drawBg(t);
+  const inMain = t > 6.0 && t < 85.2;
+  kf($("#chapters"), t, [[5.6, { o: 0, y: -10 }], [6.2, { o: 1, y: 0 }], [84.8, { o: 1 }], [85.3, { o: 0 }]]);
+  kf($("#logo"), t, [[5.6, { o: 0 }], [6.2, { o: 1 }], [84.8, { o: 1 }], [85.3, { o: 0 }]]);
+  kf($("#venue"), t, [[5.6, { o: 0 }], [6.2, { o: 1 }], [84.8, { o: 1 }], [85.3, { o: 0 }]]);
+  R.chapters.forEach((c, i) => c.classList.toggle("on", t >= CHAPTER[i][0] && t < CHAPTER[i][1] && inMain));
+  R.caps.forEach((c, i) => show(c, t, CAPS[i][0], CAPS[i][1], { dy: 10, f: 0.3 }));
+  kf($("#illus"), t, [[46.4, { o: 0 }], [46.9, { o: 1 }], [57.6, { o: 1 }], [58.1, { o: 0 }]]);
+  for (const k in SC) show($("#" + k), t, SC[k][0], SC[k][1], { dy: 0, f: 0.5 });
+  if (t < 6.4) s0(t);
+  if (t > 5.8 && t < 20.4) s1(t);
+  if (t > 19.8 && t < 34.4) s2(t);
+  if (t > 33.8 && t < 58.4) s3(t);
+  if (t > 57.8 && t < 70.4) s4(t);
+  if (t > 69.8 && t < 85.4) s5(t);
+  if (t > 84.8) s6(t);
+}
+
+function s0(t) {
+  ["#s0 .pill", "#s0 .wm", "#s0 .sub", "#s0 .title", "#s0 .auth", "#s0 .aff"].forEach((s, i) => { const e = $(s); if (s === "#s0 .pill") e.dataset.base = "translateX(-50%)"; kf(e, t, [[0.2 + i * 0.22, { o: 0, y: 22 }], [0.9 + i * 0.22, { o: 1, y: 0 }]]); });
+  kf($("#s0mini"), t, [[1.6, { o: 0, y: 20 }], [2.2, { o: 1, y: 0 }]]);
+  const f = P(t, 2.8, 4.2), sc = (1 + LAM) * TOT;
+  R.s0rows.forEach((r, i) => { r.own.style.width = (AG[i] / sc) * 100 + "%"; r.sh.style.width = (LAM * TOT * f / sc) * 100 + "%"; });
+}
+
+function s1(t) {
+  R.s1pipe.forEach((e, i) => kf(e, t, [[6.3 + i * 0.22, { o: 0, y: 16 }], [6.8 + i * 0.22, { o: 1, y: 0 }]]));
+  kf($("#s1bars"), t, [[8.0, { o: 0, y: 24 }], [8.6, { o: 1, y: 0 }]]);
+  const sc = AG[0] * 1.08;
+  R.s1rows.forEach((r, i) => {
+    const g = P(t, 9.0 + i * 0.6, 10.2 + i * 0.6);
+    r.own.style.width = (AG[i] * g / sc) * 100 + "%"; r.sh.style.width = "0%";
+    r.val.innerHTML = g > 0 ? fmtV(AG[i] * g) : "";
+  });
+  kf(R.s1badge, t, [[13.4, { o: 0, s: 0.6 }], [14.0, { o: 1, s: 1 }]]);
+  kf($("#s1other"), t, [[15.6, { o: 0, y: 12 }], [16.2, { o: 1, y: 0 }]]);
+}
+
+function s2(t) {
+  kf($("#s2a"), t, [[20.3, { o: 0, y: 24 }], [20.9, { o: 1, y: 0 }]]);
+  kf($("#s2a-trunk"), t, [[21.0, { o: 0, y: 20 }], [21.6, { o: 1, y: 0 }]]);
+  kf($("#s2a-heads"), t, [[21.8, { o: 0, y: 20 }], [22.4, { o: 1, y: 0 }]]);
+  kf($("#s2a-loss"), t, [[22.6, { o: 0, y: 20 }], [23.2, { o: 1, y: 0 }]]);
+  kf($("#s2b"), t, [[26.8, { o: 0, y: 24 }], [27.4, { o: 1, y: 0 }]]);
+  kf($("#s2b-trunk"), t, [[27.4, { o: 0, y: 20 }], [28.0, { o: 1, y: 0 }]]);
+  kf($("#s2b-loss"), t, [[27.9, { o: 0, y: 20 }], [28.5, { o: 1, y: 0 }]]);
+  R.s2lines.forEach((p, i) => { const f = P(t, 28.6 + (i % 5) * 0.12 + Math.floor(i / 5) * 0.18, 29.4 + (i % 5) * 0.12 + Math.floor(i / 5) * 0.18); p.style.strokeDashoffset = p.dataset.len * (1 - f); p.style.opacity = f > 0 ? 1 : 0; });
+  kf($("#s2b-note"), t, [[29.8, { o: 0 }], [30.3, { o: 1 }]]);
+  kf($("#s2chip"), t, [[30.6, { o: 0, y: 20 }], [31.2, { o: 1, y: 0 }]]);
+}
+
+function s3(t) {
+  // phase A: surrogate bars
+  kf($("#s3a"), t, [[33.9, { o: 1 }], [46.0, { o: 1 }], [46.5, { o: 0 }]]);
+  kf($("#s3eq"), t, [[34.4, { o: 0, y: -20 }], [35.0, { o: 1, y: 0 }]]);
+  kf($("#s3bars"), t, [[35.0, { o: 0, y: 24 }], [35.6, { o: 1, y: 0 }]]);
+  const sc = (1 + LAM) * TOT;
+  const gs = R.s3rows.map((_, i) => P(t, 37.0 + i * 0.5, 38.6 + i * 0.5));
+  R.s3rows.forEach((r, i) => {
+    r.own.style.width = (AG[i] / sc) * 100 + "%";
+    r.sh.style.width = (LAM * TOT * gs[i] / sc) * 100 + "%";
+    const v = AG[i] + LAM * TOT * gs[i];
+    r.val.innerHTML = gs[i] > 0.02 ? `${fmtV(v)}<small>${fmtV(AG[i])} + ${fmtV(LAM * TOT * gs[i])}</small>` : fmtV(AG[i]);
+  });
+  const vals = AG.map((a, i) => a + LAM * TOT * gs[i]);
+  $("#s3r").textContent = fmtX(Math.max(...vals) / Math.min(...vals));
+  kf(R.s3bound, t, [[41.0, { o: 0, y: 14 }], [41.6, { o: 1, y: 0 }]]);
+  // phase B: gradients
+  kf($("#s3b"), t, [[46.3, { o: 0 }], [46.8, { o: 1 }], [58.2, { o: 1 }]]);
+  kf($("#s3gcard"), t, [[46.4, { o: 0, y: 24 }], [47.0, { o: 1, y: 0 }]]);
+  kf($("#s3side"), t, [[46.6, { o: 0, y: 24 }], [47.2, { o: 1, y: 0 }]]);
+  R.graw.forEach((g, i) => drawPath(g, P(t, 47.2 + i * 0.35, 48.0 + i * 0.35)));
+  R.glab.forEach((e, i) => { e.style.opacity = P(t, 47.8 + i * 0.35, 48.3 + i * 0.35) * (1 - P(t, 50.4, 51.0)); });
+  R.slab.forEach((e, i) => { e.style.opacity = P(t, 51.0 + i * 0.3, 51.5 + i * 0.3); });
+  R.dlab.style.opacity = P(t, 54.4, 54.9);
+  R.gsh.forEach((g, i) => drawPath(g, P(t, 48.8 + i * 0.3, 49.6 + i * 0.3)));
+  R.lamlab.style.opacity = P(t, 49.4, 49.9) * (1 - 0.5 * P(t, 53.4, 54.0));
+  R.gsur.forEach((g, i) => drawPath(g, P(t, 50.4 + i * 0.3, 51.2 + i * 0.3)));
+  R.graw.forEach((g) => { if (t > 50.6) g.style.opacity = 1 - 0.7 * P(t, 50.6, 51.4); });
+  R.gsh.forEach((g) => { if (t > 50.6) g.style.opacity = 1 - 0.6 * P(t, 50.6, 51.4); });
+  drawPath(R.gd, P(t, 53.6, 54.6));
+  kf($("#s3e1"), t, [[47.4, { o: 0, y: 10 }], [47.9, { o: 1, y: 0 }]]);
+  kf($("#s3e2"), t, [[52.6, { o: 0, y: 14 }], [53.2, { o: 1, y: 0 }]]);
+}
+
+function s4(t) {
+  kf($("#s4a"), t, [[58.3, { o: 0, y: 24 }], [58.9, { o: 1, y: 0 }]]);
+  // scan the rows, then settle on the sweet spot
+  const scan = Math.floor((t - 59.2) / 0.22);
+  R.t3rows.forEach((tr, i) => {
+    const sweet = i === 5 || i === 6;
+    const settled = t > 61.6;
+    const on = !settled && scan === i;
+    tr.style.background = settled ? (sweet ? "rgba(245,158,11,.22)" : "transparent") : on ? "rgba(79,70,229,.10)" : "transparent";
+    tr.style.fontWeight = settled && sweet ? "700" : "400";
+    tr.style.color = settled && !sweet ? "#8a87a8" : "#16142f";
+  });
+  kf($("#s4b"), t, [[63.8, { o: 0, y: 24 }], [64.4, { o: 1, y: 0 }]]);
+  kf($("#s4e1"), t, [[64.4, { o: 0, y: 10 }], [64.9, { o: 1, y: 0 }]]);
+  kf($("#s4e2"), t, [[65.0, { o: 0, y: 10 }], [65.5, { o: 1, y: 0 }]]);
+  R.s4pts.forEach((e, i) => kf(e, t, [[65.8 + i * 0.8, { o: 0, x: 20 }], [66.3 + i * 0.8, { o: 1, x: 0 }]]));
+}
+
+function s5(t) {
+  R.s5stats.forEach((e, i) => kf(e, t, [[70.6 + i * 1.6, { o: 0, x: -30 }], [71.2 + i * 1.6, { o: 1, x: 0 }]]));
+  kf($("#s5fig"), t, [[77.4, { o: 0, y: 24 }], [78.0, { o: 1, y: 0 }]]);
+  kf($("#s5f1"), t, [[78.2, { o: 0, s: 0.96 }], [78.9, { o: 1, s: 1 }]]);
+  kf($("#s5f2"), t, [[80.0, { o: 0, s: 0.96 }], [80.7, { o: 1, s: 1 }]]);
+}
+
+function s6(t) {
+  kf(R.s6venue, t, [[85.3, { o: 0, y: 14 }], [85.9, { o: 1, y: 0 }]]);
+  R.s6links.forEach((e, i) => kf(e, t, [[86.0 + i * 0.3, { o: 0, y: 16 }], [86.6 + i * 0.3, { o: 1, y: 0 }]]));
+}
+
+/* ================================================================ boot */
+window.DURATION = DURATION;
+window.ready = (async () => {
+  await document.fonts.load('30px "JetBrains Mono"'); await document.fonts.load('800 30px "Bricolage Grotesque"'); await document.fonts.load('30px "Instrument Sans"');
+  await document.fonts.ready;
+  build();
+  await Promise.all(Array.from(document.images).map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
+  render(0);
+  return true;
+})();
+window.renderAt = (t) => render(t);
+
+const q = new URLSearchParams(location.search);
+window.ready.then(() => {
+  if (q.has("t")) render(+q.get("t"));
+  if (q.has("play")) { const t0 = performance.now() - (+q.get("t") || 0) * 1000; const loop = () => { const t = ((performance.now() - t0) / 1000) % DURATION; render(t); requestAnimationFrame(loop); }; loop(); }
+});
+</script>
+</body>
+</html>

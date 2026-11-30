@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+stills/
+out/
+tools/demo-video/*.wav
+tools/demo-video/stills/

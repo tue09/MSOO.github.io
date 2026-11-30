@@ -1,0 +1,9 @@
+{
+  "name": "msoo-page-tools",
+  "private": true,
+  "type": "module",
+  "description": "Renders the MSOO demo video from tools/demo-video/demo.html",
+  "dependencies": {
+    "puppeteer-core": "22.15.0"
+  }
+}

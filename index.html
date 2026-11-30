@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MSOO: Multi-Surrogate-Objective Optimization for Neural Topic Models (Findings of EMNLP 2025)</title>
+  <meta name="description" content="MSOO hands a multi-objective optimizer balanced surrogate losses (each loss plus a share of the total) so every objective of a neural topic model keeps improving. Findings of EMNLP 2025.">
+  <meta property="og:title" content="MSOO: Multi-Surrogate-Objective Optimization for Neural Topic Models">
+  <meta property="og:description" content="Neural topic models juggle losses that differ by ~80×. MSOO balances them before a multi-objective optimizer combines their gradients. Findings of EMNLP 2025.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tue09.github.io/MSOO.github.io/">
+  <meta property="og:image" content="https://tue09.github.io/MSOO.github.io/static/images/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#13112b">
+  <link rel="icon" href="static/images/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+  <link rel="stylesheet" href="static/css/style.css?v=2026113001">
+</head>
+<body>
+<div class="atmosphere" aria-hidden="true"><canvas id="bg-art"></canvas></div>
+
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="#top">MSOO</a>
+    <div class="nav-links">
+      <a href="#video">Video</a>
+      <a href="#motivation">Why</a>
+      <a href="#method">Method</a>
+      <a href="#lab">Try λ</a>
+      <a href="#results">Results</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <canvas id="hero-art" aria-hidden="true"></canvas>
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <span class="venue intro" style="--d:0"><i></i>Findings of EMNLP 2025</span>
+      <div class="wordmark intro" style="--d:1" aria-hidden="true">MSOO</div>
+      <div class="wordmark-sub intro" style="--d:2"><b>M</b>ulti-<b>S</b>urrogate-<b>O</b>bjective <b>O</b>ptimization</div>
+      <h1 class="intro" style="--d:3">Multi-Surrogate-Objective Optimization for Neural Topic Models</h1>
+      <p class="authors intro" style="--d:4">
+        <span>Tue Le<sup>1*</sup></span>
+        <span>Hoang Tran Vuong<sup>1*</sup></span>
+        <span>Tung Nguyen<sup>1†</sup></span>
+        <span>Linh Ngo Van<sup>1</sup></span>
+        <span>Sang Dinh<sup>1</sup></span>
+        <span>Trung Le<sup>2</sup></span>
+        <span>Thien Huu Nguyen<sup>3</sup></span>
+      </p>
+      <p class="affils intro" style="--d:4">
+        <span><sup>1</sup>Hanoi University of Science and Technology</span>
+        <span><sup>2</sup>Monash University</span>
+        <span><sup>3</sup>University of Oregon</span>
+        <span class="eq">* equal contribution · † corresponding author</span>
+      </p>
+      <div class="btns intro" style="--d:5">
+        <a class="btn primary" href="https://aclanthology.org/2025.findings-emnlp.9.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>Paper</a>
+        <a class="btn" href="https://github.com/tue09/MSOO" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+        <a class="btn ghost" href="#video">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.4-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5z"/></svg>Video</a>
+        <a class="btn ghost" href="#bibtex">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7h3v5H5V9a2 2 0 0 1 2-2zM16 7h3v5h-5V9a2 2 0 0 1 2-2zM10 12c0 3-1.5 4.5-4 5M19 12c0 3-1.5 4.5-4 5"/></svg>BibTeX</a>
+      </div>
+    </div>
+
+    <div class="bal-card intro" style="--d:6" id="bal-card">
+      <div class="bal-head">
+        <span class="lbl">ECRTM's losses after training</span>
+        <div class="seg" role="group" aria-label="Dataset" id="bal-ds">
+          <button type="button" data-ds="AGNews" aria-pressed="true">AGNews</button>
+          <button type="button" data-ds="YahooAnswers" aria-pressed="false">Yahoo</button>
+          <button type="button" data-ds="20NG" aria-pressed="false">20NG</button>
+        </div>
+      </div>
+      <div class="seg wide" role="group" aria-label="What the optimizer sees" id="bal-mode">
+        <button type="button" data-mode="orig" aria-pressed="true">Raw losses</button>
+        <button type="button" data-mode="msoo" class="msoo" aria-pressed="false">MSOO surrogates · λ = 0.5</button>
+      </div>
+      <div class="lbars" id="bal-bars"></div>
+      <div class="bal-foot">
+        <div class="ratio"><span>largest ÷ smallest</span><b id="bal-ratio">80×</b></div>
+        <div class="bal-legend"><span><i class="sw own"></i>own loss $\mathcal{L}_i$</span><span><i class="sw share"></i>$+\,\lambda\,\mathcal{L}_{\text{total}}$</span></div>
+      </div>
+      <p class="bal-src">Loss values from paper Fig. 1 · surrogates follow Eq. 3</p>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- ============================================================ VIDEO -->
+<section class="block video-block" id="video">
+  <div class="wrap">
+    <div class="video-card reveal">
+      <video id="demo-video" controls muted loop playsinline preload="metadata" poster="static/images/video_poster.jpg?v=2026113001">
+        <source src="static/videos/msoo_demo.mp4?v=2026113001" type="video/mp4">
+        Your browser does not support HTML5 video. <a href="static/videos/msoo_demo.mp4">Download the video</a>.
+      </video>
+      <button class="sound" id="sound-btn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="mute" d="m22 9-6 6M16 9l6 6"/></svg>
+        <span>Sound on</span>
+      </button>
+    </div>
+
+    <div class="glance">
+      <div class="stat reveal"><div class="num" data-count="80" data-dec="0" data-prefix="≈" data-suffix="×">≈80×</div><div class="what">gap between ECRTM's losses</div><div class="ctx">reconstruction vs. ECR on AGNews · Fig. 1</div></div>
+      <div class="stat feature reveal"><div class="num hi" data-count="0.140" data-dec="3" data-prefix="+">+0.140</div><div class="what">TD15 over plain MOO</div><div class="ctx">ECRTM + FairGrad, AGNews: 0.844 → 0.984 · Table 1</div></div>
+      <div class="stat reveal"><div class="num" data-count="67" data-dec="0" data-prefix="−" data-suffix="%">−67%</div><div class="what">ECR loss on YahooAnswers</div><div class="ctx">with MSOO-S; reconstruction about the same · Table 8</div></div>
+      <div class="stat reveal"><div class="num" data-count="0.033" data-dec="3" data-prefix="+">+0.033</div><div class="what">NMI on YahooAnswers</div><div class="ctx">ECRTM 0.295 → 0.328 with MSOO-A · Table 1</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ TL;DR -->
+<section class="block tight" id="tldr">
+  <div class="wrap">
+    <p class="tldr reveal"><span class="kicker">TL;DR</span>Neural topic models train on losses of wildly different sizes. MSOO gives a multi-objective optimizer <em>surrogate</em> losses instead: each loss plus a share of the total. Now every objective keeps improving, with no hard-parameter sharing needed.</p>
+    <details class="more reveal">
+      <summary>Read the abstract</summary>
+      <p>Neural topic modeling has substantially improved topic quality and document topic distribution compared to traditional probabilistic methods. These models often incorporate multiple loss functions. However, the disparate magnitudes of these losses can make hyperparameter tuning for these loss functions challenging, potentially creating obstacles for simultaneous optimization. While gradient-based Multi-objective Optimization (MOO) algorithms offer a potential solution, they are typically applied to shared parameters in multi-task learning, hindering their broader adoption, particularly in Neural Topic Models (NTMs). Furthermore, our experiments reveal that naïve MOO applications on NTMs can yield suboptimal results, even underperforming compared to implementations without the MOO mechanism. This paper proposes a novel approach to integrate MOO algorithms, independent of hard-parameter sharing architectures, and effectively optimizes multiple NTMs loss functions. Comprehensive evaluations on widely used benchmark datasets demonstrate that our approach significantly enhances baseline topic model performance and outperforms direct MOO applications on NTMs.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ======================================================= MOTIVATION -->
+<section class="block" id="motivation">
+  <div class="wrap">
+    <span class="kicker">Why MSOO</span>
+    <h2>One loss shouts, the others whisper</h2>
+    <div class="moti">
+      <div class="reveal">
+        <p class="lead">A neural topic model learns from several losses at once: <b class="t-recon">reconstruction</b>, <b class="t-kl">KL divergence</b>, and regularizers such as <b class="t-ecr">ECR</b>. Their sizes are nowhere near each other, so reconstruction drowns out the rest.</p>
+        <p class="lead">Hand-tuned weights need a costly search and go stale as losses shift during training. Gradient-based multi-objective optimization (MOO) sounds like the fix, but applied directly it often fails to help, and sometimes hurts.</p>
+        <figure class="paperfig moti-fig reveal">
+          <img src="static/images/paper_fig1_loss_magnitudes.png" alt="Paper Figure 1: final training losses of ECRTM. Reconstruction 235.9, 619.2 and 135.2; KL 30.4, 34.8 and 7.4; ECR 4, 14.2 and 1.7 on YahooAnswers, 20NG and AGNews.">
+          <figcaption class="cap">Paper Fig. 1 · ECRTM's losses at the last iteration</figcaption>
+        </figure>
+      </div>
+      <div>
+        <div class="obs stagger reveal">
+          <div style="--i:0"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-4M22 20H2"/></svg></span><span><b>≈80× apart</b>Reconstruction vs. ECR loss for ECRTM on AGNews.</span></div>
+          <div style="--i:1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v7M12 10 5 17M12 10l7 7M5 17v4M19 17v4"/></svg></span><span><b>MOO expects a shared trunk</b>Most methods assume shared and task-specific parameters. In an NTM, every loss touches every parameter.</span></div>
+          <div style="--i:2"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 6 4-4 8 8"/><path d="M14 17h7v-7"/></svg></span><span><b>Plain MOO can hurt</b>ECRTM's TD15 on AGNews falls from 0.961 to 0.844 when FairGrad is applied directly.</span></div>
+        </div>
+        <div class="quote reveal">Don't hand the optimizer raw losses. Hand it balanced ones.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================== METHOD -->
+<section class="block" id="method">
+  <div class="wrap">
+    <span class="kicker">Method</span>
+    <h2>Give every objective a share of the whole</h2>
+
+    <figure class="reveal" id="pipe" style="margin:22px 0 0">
+      <div class="pipe">
+        <div class="pst" style="--i:0">
+          <div class="st"><i>1</i>Documents</div>
+          <div class="docs" aria-hidden="true">
+            <svg viewBox="0 0 120 70"><g fill="#fff" stroke="#6f6c8a" stroke-width="2"><rect x="4" y="8" width="26" height="34" rx="3"/><rect x="34" y="8" width="26" height="34" rx="3"/></g><g stroke="#a5a3bd" stroke-width="2"><path d="M10 18h14M10 25h14M10 32h9M40 18h14M40 25h14M40 32h9"/></g><g class="bow">
+            <circle cx="80" cy="12" r="5"/><circle cx="80" cy="25" r="5"/><circle cx="80" cy="38" r="5"/><circle cx="80" cy="51" r="5"/><circle cx="80" cy="64" r="5"/></g><path d="M64 26h8" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round"/></svg>
+          </div>
+          <div class="mini">Bag-of-words $\mathbf{x}_d$</div>
+        </div>
+        <div class="parr" aria-hidden="true"><svg viewBox="0 0 40 24"><path d="M2 12h32" class="flow"/><path d="M28 5l8 7-8 7" fill="none"/></svg></div>
+        <div class="pst" style="--i:1">
+          <div class="st"><i>2</i>Topic model</div>
+          <div class="ntm" aria-hidden="true">
+            <div class="theta"><b style="--h:38%"></b><b style="--h:92%"></b><b style="--h:22%"></b><b style="--h:64%"></b><span>$\theta$</span></div>
+            <div class="beta"><svg viewBox="0 0 60 44"><g class="dots"></g></svg><span>$\beta$</span></div>
+          </div>
+          <div class="mini">topic mix $\theta$ · topic–word $\beta$</div>
+        </div>
+        <div class="parr" aria-hidden="true"><svg viewBox="0 0 40 24"><path d="M2 12h32" class="flow"/><path d="M28 5l8 7-8 7" fill="none"/></svg></div>
+        <div class="pst" style="--i:2">
+          <div class="st"><i>3</i>Raw losses</div>
+          <div class="mbars" data-mbars="raw"></div>
+          <div class="mini">sizes from Fig. 1 (AGNews)</div>
+        </div>
+        <div class="parr" aria-hidden="true"><svg viewBox="0 0 40 24"><path d="M2 12h32" class="flow"/><path d="M28 5l8 7-8 7" fill="none"/></svg></div>
+        <div class="pst hl" style="--i:3">
+          <div class="st"><i>4</i>Surrogates</div>
+          <div class="mbars" data-mbars="msoo"></div>
+          <div class="mini">$\mathcal{L}_i + \lambda\,\mathcal{L}_{\text{total}}$</div>
+        </div>
+        <div class="parr" aria-hidden="true"><svg viewBox="0 0 40 24"><path d="M2 12h32" class="flow"/><path d="M28 5l8 7-8 7" fill="none"/></svg></div>
+        <div class="pst" style="--i:4">
+          <div class="st"><i>5</i>MOO solver</div>
+          <div class="solver" aria-hidden="true">
+            <svg viewBox="0 0 120 70"><g stroke-width="3.2" stroke-linecap="round" fill="none"><path class="g g1" d="M20 58 L58 22" stroke="#2563eb"/><path class="g g2" d="M20 58 L44 12" stroke="#10b981"/><path class="g g3" d="M20 58 L70 44" stroke="#db2777"/><path class="d" d="M20 58 L92 26" stroke="#13112b" stroke-width="4.6"/></g><path class="dh" d="M92 26l-9 1.5 4.5 7.5z" fill="#13112b"/><text x="96" y="24" font-size="13" font-weight="700" fill="#13112b">d</text></svg>
+          </div>
+          <div class="mini">FairGrad / MGDA → one update $d$</div>
+        </div>
+      </div>
+    </figure>
+
+    <details class="more reveal">
+      <summary>Show the paper's workflow figure (Fig. 2)</summary>
+      <img src="static/images/paper_fig2_workflow.png" alt="Paper Figure 2: documents as bag-of-words go into a neural topic model that outputs theta and beta; their losses 1 to n become surrogate losses 1 to n, which feed a multi-objective optimizer." style="width:100%;max-width:980px;margin:6px auto 0" loading="lazy">
+    </details>
+
+    <div class="two" style="margin-top:26px">
+      <div class="eq-card reveal"><span class="eq-label">Surrogate objective (Eq. 3)</span>
+        $$\mathcal{L}_i^{\mathrm{MSOO}} \;=\; \mathcal{L}_i \;+\; \lambda_i \sum_{j=1}^{n} \mathcal{L}_j$$
+        <div class="hyper"><span>$\lambda_i &gt; 0$</span><span>n = 3 for ECRTM · 4 for NeuroMax</span></div>
+      </div>
+      <div class="insight reveal">
+        <div class="insight-row"><span class="dot share"></span><span><b>Why it balances.</b> Every surrogate lies between $\lambda\mathcal{L}_{\text{total}}$ and $(1{+}\lambda)\mathcal{L}_{\text{total}}$, so none can outweigh another by more than $\tfrac{1+\lambda}{\lambda}$: <b>3×</b> at λ = 0.5, instead of ≈80×.</span></div>
+        <div class="insight-row"><span class="dot"></span><span><b>No shared trunk needed.</b> Each surrogate depends on all parameters, so any gradient-based MOO solver plugs in.</span></div>
+      </div>
+    </div>
+
+    <!-- ===== λ lab ===== -->
+    <div class="lab reveal" id="lab">
+      <div class="lab-top">
+        <div>
+          <h3 class="h3-tight">Slide λ</h3>
+          <p class="small muted lab-sub">Small λ keeps the imbalance; large λ makes every surrogate look like the total loss.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Dataset" id="lab-ds">
+          <button type="button" data-ds="AGNews" aria-pressed="true">AGNews</button>
+          <button type="button" data-ds="YahooAnswers" aria-pressed="false">Yahoo</button>
+          <button type="button" data-ds="20NG" aria-pressed="false">20NG</button>
+        </div>
+      </div>
+      <div class="lab-slider">
+        <label for="lam">λ</label>
+        <input type="range" id="lam" min="0" max="9" step="1" value="5" aria-describedby="lam-out">
+        <output id="lam-out" for="lam">0.4</output>
+        <div class="ticks" id="lam-ticks" aria-hidden="true"></div>
+      </div>
+      <div class="lab-body">
+        <div class="lab-bars">
+          <div class="lbars" id="lab-bars"></div>
+          <div class="lab-ratio"><span>largest ÷ smallest</span><b id="lab-r0">80×</b><span class="arrow">→</span><b class="msoo" id="lab-r1">2.8×</b><span class="bound" id="lab-bound">bound (1+λ)/λ = 3.5×</span></div>
+        </div>
+        <div class="lab-metrics">
+          <div class="lm-head">Measured · ECRTM + FairGrad, AGNews <span class="sweet" id="lab-sweet">sweet spot</span></div>
+          <div class="lm-grid" id="lab-metrics"></div>
+          <p class="lm-note">Paper Table 3 (MSOO-S). Dashed line = ECRTM without MOO.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>Choosing λ: static or adaptive</h3>
+    <div class="two even">
+      <div class="eq-card reveal"><span class="eq-label">MSOO-S · one λ for all (Eq. 4)</span>
+        $$\begin{cases}\mathcal{L}^{\mathrm{MSOO}}_{\mathrm{Recon}} = \mathcal{L}_{\mathrm{Recon}} + \lambda\,\mathcal{L}_{\mathrm{Total}}\\ \mathcal{L}^{\mathrm{MSOO}}_{\mathrm{KL}} = \mathcal{L}_{\mathrm{KL}} + \lambda\,\mathcal{L}_{\mathrm{Total}}\\ \mathcal{L}^{\mathrm{MSOO}}_{\mathrm{ECR}} = \mathcal{L}_{\mathrm{ECR}} + \lambda\,\mathcal{L}_{\mathrm{Total}}\end{cases}$$
+        <p class="small muted" style="margin:4px 0 0">λ picked from {0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.5}.</p>
+      </div>
+      <div class="eq-card reveal"><span class="eq-label">MSOO-A · λ follows the losses (Eq. 9)</span>
+        $$\lambda_i(t)=\frac{\exp\!\big(v_i(t-1)/T\big)}{\sum_{j=1}^{n}\exp\!\big(v_j(t-1)/T\big)}$$
+        $$v_i(t-1)=\frac{\mathcal{L}_i(t-2)}{\mathcal{L}_i(t-1)}$$
+        <p class="small muted" style="margin:4px 0 0">A loss that just fell fast leans more on $\mathcal{L}_{\text{Total}}$ next step. Inspired by Dynamic Weight Averaging; no λ to tune.</p>
+      </div>
+    </div>
+
+    <details class="more reveal">
+      <summary>How the solver combines gradients (FairGrad, Eq. 5–8)</summary>
+      <p class="small muted">With $g_i^{\mathrm{MSOO}}=\nabla_\delta\mathcal{L}_i^{\mathrm{MSOO}}$, we look for one direction $d$ in a small ball $B_\epsilon$ that improves every surrogate fairly, using the $\alpha$-fair utility:</p>
+      <div class="eq-card">$$\max_{d\in B_\epsilon}\;\sum_{i=1}^{n}\frac{\big((g_i^{\mathrm{MSOO}})^{\top}d\big)^{1-\alpha}}{1-\alpha}\quad\text{s.t.}\quad (g_i^{\mathrm{MSOO}})^{\top}d\ge 0$$</div>
+      <p class="small muted">Writing $d=\sum_i w_i\,g_i^{\mathrm{MSOO}}$ turns this into $G^{\top}G\,w = w^{-1/\alpha}$, solved as a small nonlinear least-squares problem. Parameters then move by $\delta_{t+1}=\delta_t-\eta\,d_t$. MGDA instead takes the minimum-norm point in the convex hull of the $g_i^{\mathrm{MSOO}}$.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ========================================================== RESULTS -->
+<section class="block" id="results">
+  <div class="wrap">
+    <span class="kicker">Results</span>
+    <h2>Better topics, better document clusters</h2>
+    <p class="lead">ECRTM and NeuroMax on three datasets, K = 50 topics. Plain MOO vs. MSOO-Static (S) and MSOO-Adaptive (A). All numbers and figures are taken from the paper.</p>
+
+    <div class="tabs reveal" role="tablist" aria-label="MOO solver">
+      <button type="button" role="tab" id="tab-fg" aria-selected="true" aria-controls="panel-fg">FairGrad <small>Table 1</small></button>
+      <button type="button" role="tab" id="tab-mg" aria-selected="false" aria-controls="panel-mg">MGDA <small>Table 2</small></button>
+    </div>
+
+    <div class="tab-panel" id="panel-fg" role="tabpanel" aria-labelledby="tab-fg">
+      <div class="table-wrap reveal rows">
+        <table class="res main best-auto">
+          <thead>
+            <tr><th rowspan="2">Model</th><th colspan="4" class="grp">AGNews</th><th colspan="4" class="grp">YahooAnswers</th><th colspan="4" class="grp">20NG</th></tr>
+            <tr><th>TD15</th><th>NMI</th><th>Purity</th><th>Cv15</th><th class="sep">TD15</th><th>NMI</th><th>Purity</th><th>Cv15</th><th class="sep">TD15</th><th>NMI</th><th>Purity</th><th>Cv15</th></tr>
+          </thead>
+          <tbody>
+            <tr class="base"><td>ECRTM</td><td>0.961</td><td>0.367</td><td>0.802</td><td>0.466</td><td class="sep">0.985</td><td>0.295</td><td>0.550</td><td>0.405</td><td class="sep">0.964</td><td>0.524</td><td>0.560</td><td>0.431</td></tr>
+            <tr class="moo"><td>+ FairGrad (MOO)</td><td>0.844</td><td>0.375</td><td>0.772</td><td>0.465</td><td class="sep">0.896</td><td>0.301</td><td>0.543</td><td>0.404</td><td class="sep">0.945</td><td>0.506</td><td>0.549</td><td>0.422</td></tr>
+            <tr class="ours"><td>+ FairGrad (MSOO-S)</td><td>0.976</td><td>0.369</td><td>0.815</td><td>0.471</td><td class="sep">0.985</td><td>0.317</td><td>0.577</td><td>0.416</td><td class="sep">0.901</td><td>0.548</td><td>0.584</td><td>0.447</td></tr>
+            <tr class="ours"><td>+ FairGrad (MSOO-A)</td><td>0.984</td><td>0.399</td><td>0.834</td><td>0.469</td><td class="sep">0.955</td><td>0.328</td><td>0.567</td><td>0.409</td><td class="sep">0.951</td><td>0.527</td><td>0.569</td><td>0.445</td></tr>
+          </tbody>
+          <tbody>
+            <tr class="base"><td>NeuroMax</td><td>0.952</td><td>0.410</td><td>0.804</td><td>0.385</td><td class="sep">0.979</td><td>0.331</td><td>0.588</td><td>0.404</td><td class="sep">0.912</td><td>0.570</td><td>0.623</td><td>0.435</td></tr>
+            <tr class="moo"><td>+ FairGrad (MOO)</td><td>0.917</td><td>0.350</td><td>0.701</td><td>0.468</td><td class="sep">0.997</td><td>0.295</td><td>0.545</td><td>0.407</td><td class="sep">0.815</td><td>0.529</td><td>0.610</td><td>0.436</td></tr>
+            <tr class="ours"><td>+ FairGrad (MSOO-S)</td><td>0.992</td><td>0.415</td><td>0.827</td><td>0.430</td><td class="sep">0.979</td><td>0.332</td><td>0.590</td><td>0.414</td><td class="sep">0.857</td><td>0.578</td><td>0.645</td><td>0.439</td></tr>
+            <tr class="ours"><td>+ FairGrad (MSOO-A)</td><td>0.939</td><td>0.416</td><td>0.827</td><td>0.432</td><td class="sep">0.984</td><td>0.335</td><td>0.591</td><td>0.407</td><td class="sep">0.916</td><td>0.577</td><td>0.629</td><td>0.437</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="panel-mg" role="tabpanel" aria-labelledby="tab-mg" hidden>
+      <div class="table-wrap rows in">
+        <table class="res main best-auto">
+          <thead>
+            <tr><th rowspan="2">Model</th><th colspan="4" class="grp">AGNews</th><th colspan="4" class="grp">YahooAnswers</th><th colspan="4" class="grp">20NG</th></tr>
+            <tr><th>TD15</th><th>NMI</th><th>Purity</th><th>Cv15</th><th class="sep">TD15</th><th>NMI</th><th>Purity</th><th>Cv15</th><th class="sep">TD15</th><th>NMI</th><th>Purity</th><th>Cv15</th></tr>
+          </thead>
+          <tbody>
+            <tr class="base"><td>ECRTM</td><td>0.961</td><td>0.367</td><td>0.802</td><td>0.466</td><td class="sep">0.985</td><td>0.295</td><td>0.550</td><td>0.405</td><td class="sep">0.964</td><td>0.524</td><td>0.560</td><td>0.431</td></tr>
+            <tr class="moo"><td>+ MGDA (MOO)</td><td>0.895</td><td>0.362</td><td>0.762</td><td>0.456</td><td class="sep">0.906</td><td>0.303</td><td>0.551</td><td>0.384</td><td class="sep">0.909</td><td>0.511</td><td>0.527</td><td>0.418</td></tr>
+            <tr class="ours"><td>+ MGDA (MSOO-S)</td><td>0.992</td><td>0.387</td><td>0.820</td><td>0.476</td><td class="sep">0.977</td><td>0.319</td><td>0.550</td><td>0.384</td><td class="sep">0.926</td><td>0.528</td><td>0.563</td><td>0.432</td></tr>
+            <tr class="ours"><td>+ MGDA (MSOO-A)</td><td>0.989</td><td>0.391</td><td>0.817</td><td>0.463</td><td class="sep">0.891</td><td>0.310</td><td>0.555</td><td>0.393</td><td class="sep">0.891</td><td>0.544</td><td>0.602</td><td>0.440</td></tr>
+          </tbody>
+          <tbody>
+            <tr class="base"><td>NeuroMax</td><td>0.952</td><td>0.410</td><td>0.804</td><td>0.385</td><td class="sep">0.979</td><td>0.331</td><td>0.588</td><td>0.404</td><td class="sep">0.912</td><td>0.570</td><td>0.623</td><td>0.435</td></tr>
+            <tr class="moo"><td>+ MGDA (MOO)</td><td>0.900</td><td>0.364</td><td>0.749</td><td>0.467</td><td class="sep">0.995</td><td>0.310</td><td>0.554</td><td>0.406</td><td class="sep">0.717</td><td>0.559</td><td>0.597</td><td>0.434</td></tr>
+            <tr class="ours"><td>+ MGDA (MSOO-S)</td><td>0.965</td><td>0.413</td><td>0.816</td><td>0.436</td><td class="sep">0.981</td><td>0.338</td><td>0.586</td><td>0.404</td><td class="sep">0.841</td><td>0.585</td><td>0.645</td><td>0.449</td></tr>
+            <tr class="ours"><td>+ MGDA (MSOO-A)</td><td>0.939</td><td>0.423</td><td>0.833</td><td>0.432</td><td class="sep">0.995</td><td>0.334</td><td>0.589</td><td>0.404</td><td class="sep">0.836</td><td>0.582</td><td>0.642</td><td>0.442</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="tnote">Mean of 5 runs (standard deviations in paper Tables 9–10) · higher is better · underlined = best within each model · <span class="tn-ours">tinted</span> = MSOO</p>
+
+    <figure class="paperfig reveal toyfig" style="margin-top:30px">
+      <h4>A two-objective toy example</h4>
+      <img src="static/images/paper_fig3_toy.png" alt="Paper Figure 3: a two-objective toy problem. With plain MOO, PCGrad and CAGrad stall before the Pareto front from some starting points and MGDA stops on the front away from the global optimum. With MSOO, MGDA, PCGrad and CAGrad all reach the global optimum.">
+      <figcaption class="cap">Paper Fig. 3 · Plain MOO: PCGrad and CAGrad stall from some starts, and MGDA stops on the Pareto front (gray) away from the global optimum ★. <b>With MSOO, all three reach ★.</b></figcaption>
+    </figure>
+
+    <div class="res-grid" style="margin-top:28px">
+      <div>
+        <h3 class="h3-tight">Losses after training</h3>
+        <p class="small muted sub-lead">Plain MGDA mostly shrinks reconstruction. MSOO also brings down KL and ECR. Lower is better.</p>
+        <div class="table-wrap reveal rows">
+          <table class="res best-auto low compact">
+            <thead><tr><th>Dataset</th><th>Model</th><th>Recon</th><th>KL</th><th>ECR</th></tr></thead>
+            <tbody>
+              <tr class="base"><td rowspan="4" class="ds">Yahoo</td><td>ECRTM</td><td>235.908</td><td>30.411</td><td>7.396</td></tr>
+              <tr class="moo"><td>+ MGDA (MOO)</td><td>225.367</td><td>31.355</td><td>5.399</td></tr>
+              <tr class="ours"><td>+ MGDA (MSOO-S)</td><td>232.944</td><td>30.087</td><td>2.443</td></tr>
+              <tr class="ours"><td>+ MGDA (MSOO-A)</td><td>222.754</td><td>29.373</td><td>2.448</td></tr>
+            </tbody>
+            <tbody>
+              <tr class="base"><td rowspan="4" class="ds">AGNews</td><td>ECRTM</td><td>135.243</td><td>7.389</td><td>1.722</td></tr>
+              <tr class="moo"><td>+ MGDA (MOO)</td><td>128.559</td><td>7.167</td><td>1.844</td></tr>
+              <tr class="ours"><td>+ MGDA (MSOO-S)</td><td>129.057</td><td>7.065</td><td>1.612</td></tr>
+              <tr class="ours"><td>+ MGDA (MSOO-A)</td><td>131.774</td><td>6.998</td><td>1.529</td></tr>
+            </tbody>
+            <tbody>
+              <tr class="base"><td rowspan="4" class="ds">20NG</td><td>ECRTM</td><td>619.238</td><td>34.807</td><td>14.186</td></tr>
+              <tr class="moo"><td>+ MGDA (MOO)</td><td>608.642</td><td>32.067</td><td>15.295</td></tr>
+              <tr class="ours"><td>+ MGDA (MSOO-S)</td><td>595.826</td><td>31.902</td><td>8.181</td></tr>
+              <tr class="ours"><td>+ MGDA (MSOO-A)</td><td>611.020</td><td>29.957</td><td>8.813</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tnote">Paper Table 8 · underlined = lowest per dataset</p>
+      </div>
+      <div>
+        <h3 class="h3-tight">Effect of λ</h3>
+        <p class="small muted sub-lead">ECRTM + FairGrad (MSOO-S) on AGNews. Too small or too large hurts; 0.4–0.8 works best.</p>
+        <div class="table-wrap reveal rows">
+          <table class="res compact lam-table">
+            <thead><tr><th>λ</th><th>TD15</th><th>NMI</th><th>Purity</th><th>Cv15</th></tr></thead>
+            <tbody>
+              <tr><td>0.001</td><td>0.463</td><td>0.021</td><td>0.269</td><td>0.382</td></tr>
+              <tr><td>0.01</td><td>0.525</td><td>0.020</td><td>0.264</td><td>0.340</td></tr>
+              <tr><td>0.05</td><td>0.100</td><td>0.381</td><td>0.692</td><td>0.482</td></tr>
+              <tr><td>0.1</td><td>0.141</td><td>0.399</td><td>0.804</td><td>0.473</td></tr>
+              <tr><td>0.2</td><td>0.232</td><td>0.370</td><td>0.794</td><td>0.546</td></tr>
+              <tr class="ours"><td>0.4</td><td>0.980</td><td>0.369</td><td>0.844</td><td>0.470</td></tr>
+              <tr class="ours"><td>0.8</td><td>0.956</td><td>0.369</td><td>0.843</td><td>0.465</td></tr>
+              <tr><td>1.5</td><td>0.887</td><td>0.357</td><td>0.826</td><td>0.478</td></tr>
+              <tr><td>3.0</td><td>0.829</td><td>0.360</td><td>0.829</td><td>0.483</td></tr>
+              <tr><td>6.0</td><td>0.833</td><td>0.351</td><td>0.815</td><td>0.471</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tnote">Paper Table 3 · <span class="tn-ours">tinted</span> = the sweet spot</p>
+      </div>
+    </div>
+
+    <details class="more reveal">
+      <summary>More results: NPMI, number of topics, perplexity, datasets</summary>
+      <div class="mini-tables">
+        <div>
+          <h4>NPMI coherence (MGDA, K = 50) · Table 5</h4>
+          <div class="table-wrap"><table class="res">
+            <thead><tr><th>Model</th><th>Dataset</th><th>Baseline</th><th>MSOO-S</th></tr></thead>
+            <tbody>
+              <tr><td>NeuroMax</td><td>20NG</td><td>0.061</td><td class="best">0.118</td></tr>
+              <tr><td>NeuroMax</td><td>AGNews</td><td>0.007</td><td class="best">0.010</td></tr>
+              <tr><td>ECRTM</td><td>20NG</td><td>−0.061</td><td class="best">−0.023</td></tr>
+              <tr><td>ECRTM</td><td>AGNews</td><td>−0.092</td><td class="best">−0.043</td></tr>
+            </tbody></table></div>
+        </div>
+        <div>
+          <h4>Perplexity, ECRTM (higher = better fit) · Table 7</h4>
+          <div class="table-wrap"><table class="res best-auto">
+            <thead><tr><th>Model</th><th>Yahoo</th><th>AGNews</th><th>20NG</th></tr></thead>
+            <tbody>
+              <tr><td>ECRTM</td><td>−3.592</td><td>−3.383</td><td>−3.644</td></tr>
+              <tr><td>+ MGDA (MSOO-S)</td><td>−3.540</td><td>−3.347</td><td>−3.634</td></tr>
+              <tr><td>+ MGDA (MSOO-A)</td><td>−3.513</td><td>−3.324</td><td>−3.639</td></tr>
+              <tr><td>+ FairGrad (MSOO-S)</td><td>−3.479</td><td>−3.288</td><td>−3.620</td></tr>
+              <tr><td>+ FairGrad (MSOO-A)</td><td>−3.492</td><td>−3.296</td><td>−3.602</td></tr>
+            </tbody></table></div>
+        </div>
+        <div>
+          <h4>Number of topics K, ECRTM + MGDA on Yahoo · Table 6</h4>
+          <div class="table-wrap"><table class="res best-auto">
+            <thead><tr><th>K · model</th><th>TD15</th><th>NMI</th><th>Purity</th><th>Cv15</th></tr></thead>
+            <tbody><tr><td>50 · ECRTM</td><td>0.985</td><td>0.295</td><td>0.550</td><td>0.405</td></tr><tr><td>50 · MSOO-S</td><td>0.977</td><td>0.319</td><td>0.550</td><td>0.384</td></tr><tr><td>50 · MSOO-A</td><td>0.891</td><td>0.310</td><td>0.555</td><td>0.393</td></tr></tbody>
+            <tbody><tr><td>100 · ECRTM</td><td>0.903</td><td>0.311</td><td>0.563</td><td>0.389</td></tr><tr><td>100 · MSOO-S</td><td>0.921</td><td>0.318</td><td>0.566</td><td>0.391</td></tr><tr><td>100 · MSOO-A</td><td>0.905</td><td>0.313</td><td>0.568</td><td>0.389</td></tr></tbody>
+            <tbody><tr><td>150 · ECRTM</td><td>0.888</td><td>0.310</td><td>0.573</td><td>0.376</td></tr><tr><td>150 · MSOO-S</td><td>0.888</td><td>0.317</td><td>0.575</td><td>0.386</td></tr><tr><td>150 · MSOO-A</td><td>0.851</td><td>0.318</td><td>0.577</td><td>0.376</td></tr></tbody>
+            <tbody><tr><td>200 · ECRTM</td><td>0.832</td><td>0.311</td><td>0.573</td><td>0.377</td></tr><tr><td>200 · MSOO-S</td><td>0.843</td><td>0.319</td><td>0.572</td><td>0.383</td></tr><tr><td>200 · MSOO-A</td><td>0.898</td><td>0.310</td><td>0.578</td><td>0.379</td></tr></tbody>
+          </table></div>
+        </div>
+        <div>
+          <h4>Datasets after preprocessing · Table 4</h4>
+          <div class="table-wrap"><table class="res">
+            <thead><tr><th>Dataset</th><th>Texts</th><th>Avg. length</th><th>Labels</th><th>Vocab</th></tr></thead>
+            <tbody>
+              <tr><td>20NG</td><td>18,846</td><td>110.5</td><td>20</td><td>5,000</td></tr>
+              <tr><td>YahooAnswers</td><td>12,500</td><td>35.4</td><td>10</td><td>5,000</td></tr>
+              <tr><td>AGNews</td><td>12,500</td><td>20.1</td><td>4</td><td>5,000</td></tr>
+            </tbody></table></div>
+          <p class="small muted" style="margin-top:10px">500 epochs, batch 200, Adam (lr 0.002), one RTX 3090. TD15, NMI, Purity and Cv15 follow Wu et al. (2023); Cv15 uses Wikipedia as the reference corpus.</p>
+        </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- =========================================================== BIBTEX -->
+<section class="block" id="bibtex">
+  <div class="wrap">
+    <span class="kicker">Citation</span>
+    <h2>BibTeX</h2>
+    <div class="bib reveal">
+      <button class="copy" type="button" id="copy-bib">Copy</button>
+<pre id="bib-text"><span class="k">@inproceedings</span>{le-etal-2025-multi,
+  <span class="f">title</span>     = "Multi-Surrogate-Objective Optimization for Neural Topic Models",
+  <span class="f">author</span>    = "Le, Tue and Vuong, Hoang Tran and Nguyen, Tung and Van, Linh Ngo and
+               Sang, Dinh Viet and Le, Trung and Nguyen, Thien Huu",
+  <span class="f">booktitle</span> = "Findings of the {A}ssociation for {C}omputational {L}inguistics: {EMNLP} 2025",
+  <span class="f">month</span>     = nov,
+  <span class="f">year</span>      = "2025",
+  <span class="f">address</span>   = "Suzhou, China",
+  <span class="f">publisher</span> = "Association for Computational Linguistics",
+  <span class="f">url</span>       = "https://aclanthology.org/2025.findings-emnlp.9/",
+  <span class="f">doi</span>       = "10.18653/v1/2025.findings-emnlp.9",
+  <span class="f">pages</span>     = "135--151"
+}</pre>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <div class="logo">MSOO</div>
+      <p class="small">Trung Le was partly supported by AFOSR award FA2386-23-1-4044. Thien Huu Nguyen was supported by NSF grant #2239570 and by ODNI/IARPA via the HIATUS Program contract 2022-22072200003. Code builds on <a href="https://github.com/BobXWu/TopMost" target="_blank" rel="noopener">TopMost</a>; coherence uses <a href="https://github.com/dice-group/Palmetto" target="_blank" rel="noopener">Palmetto</a>.</p>
+    </div>
+    <div class="small">
+      <p><a href="https://aclanthology.org/2025.findings-emnlp.9/" target="_blank" rel="noopener">ACL Anthology</a> · <a href="https://github.com/tue09/MSOO" target="_blank" rel="noopener">Code</a> · <a href="https://github.com/tue09/MSOO.github.io" target="_blank" rel="noopener">Page source</a></p>
+    </div>
+  </div>
+</footer>
+
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="static/js/main.js?v=2026113001"></script>
+</body>
+</html>
